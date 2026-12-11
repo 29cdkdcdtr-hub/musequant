@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Muse Holdings（仮）役員ダッシュボード</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;
+         background:#f6f7f9; color:#1a1d21; font-size:17px; line-height:1.65; }
+  .wrap { max-width:880px; margin:0 auto; padding:20px 16px 48px; }
+  header h1 { font-size:28px; margin:8px 0 4px; }
+  .sub { color:#5b6470; margin:0 0 16px; }
+  .summary { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:10px; }
+  .summary .box { background:#fff; border-radius:14px; padding:14px; text-align:center;
+                   box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  .summary .num { font-size:32px; font-weight:700; line-height:1.2; }
+  .summary .lbl { color:#5b6470; font-size:14px; }
+  .next-line { background:#fff; border-radius:14px; padding:12px 16px; margin-bottom:20px;
+                box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  .next-line strong { color:#2563eb; }
+  h2 { font-size:21px; margin:28px 0 12px; }
+  .card { background:#fff; border-radius:16px; padding:18px; margin-bottom:14px;
+           box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  .card-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+  .role { font-size:22px; font-weight:700; }
+  .name { color:#5b6470; font-size:14px; }
+  .badge { flex:none; font-weight:700; font-size:14px; border:1.5px solid; border-radius:999px; padding:3px 12px; }
+  .activity { font-size:19px; font-weight:600; margin:12px 0; }
+  dl { margin:0; display:grid; grid-template-columns:96px 1fr; row-gap:6px; }
+  dt { color:#5b6470; font-size:14px; padding-top:2px; }
+  dd { margin:0; }
+  .next-at { font-weight:700; }
+  ul.logs { list-style:none; margin:0; padding:0; }
+  ul.logs li { background:#fff; border-radius:14px; padding:14px 16px; margin-bottom:10px;
+                box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  .log-head { display:flex; flex-wrap:wrap; gap:8px; align-items:baseline; }
+  .log-role { font-weight:700; color:#2563eb; }
+  .log-time { color:#5b6470; font-size:13px; margin-left:auto; }
+  ul.logs p { margin:6px 0 0; }
+  .note { background:#fff; border-radius:14px; padding:14px 16px; margin-bottom:10px;
+           box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  .note h3 { margin:0 0 6px; font-size:17px; }
+  .note p { margin:0; }
+  footer { color:#5b6470; font-size:14px; margin-top:32px; }
+  @media (max-width:560px) {
+    body { font-size:16px; }
+    header h1 { font-size:24px; }
+    dl { grid-template-columns:84px 1fr; }
+    .activity { font-size:18px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Muse Holdings（仮）役員ダッシュボード</h1>
+    <p class="sub">各役員がいま何をしているか・次に何をするかを表示します。最終更新: 2026-12-11 14:13 JST</p>
+  </header>
+
+  <div class="summary">
+    <div class="box"><div class="num" style="color:#1a9e54">0</div><div class="lbl">稼働中</div></div>
+    <div class="box"><div class="num" style="color:#6b7280">2</div><div class="lbl">待機中</div></div>
+    <div class="box"><div class="num" style="color:#2563eb">4</div><div class="lbl">次回予定</div></div>
+  </div>
+  <div class="next-line"><strong>次の予定:</strong> CEO: 毎週月曜 9:00頃（初回 2026-12-14）／CTO: 平日 8:20頃 / 15:45 / 17:10頃／CIO: 2026-12-14 朝に正式開始</div>
+
+  <h2>役員</h2>
+  
+    <article class="card">
+      <div class="card-head">
+        <div>
+          <div class="role">CEO</div>
+          <div class="name">太刀掛</div>
+        </div>
+        <span class="badge" style="color:#2563eb;background:#e8effe;border-color:#2563eb">次回予定</span>
+      </div>
+      <div class="activity">秘書からの報告・提案を受けて判断する立場。日常運用は秘書へ委任済み</div>
+      <dl>
+        <dt>担当</dt><dd>最終意思決定：会社名・組織、作戦ルール変更、公開範囲、競合方針</dd>
+        <dt>直近の成果</dt><dd>2026-12-11 会社設立と組織を承認。MuseQuant正式開始を12/14朝に決定</dd>
+        <dt>次にやること</dt><dd>週次役員会で報告を受け、未決事項（会社名・LINEへの公開URL掲載）を判断</dd>
+        <dt>次回時刻</dt><dd class="next-at">毎週月曜 9:00頃（初回 2026-12-14）</dd>
+      </dl>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <div>
+          <div class="role">秘書</div>
+          <div class="name">Muse本体（メインchat）</div>
+        </div>
+        <span class="badge" style="color:#6b7280;background:#eef0f2;border-color:#6b7280">待機中</span>
+      </div>
+      <div class="activity">CEOの指示待ち。指示があればCTO/CIO/CMO/監査役を招集して仕事を回す</div>
+      <dl>
+        <dt>担当</dt><dd>CEO窓口・調整・記録・役員招集。定期ジョブの稼働確認と異常報告</dd>
+        <dt>直近の成果</dt><dd>2026-12-11 設立手続き完了（定款・役職指示書・設立議事録・Finova競合ファイル）</dd>
+        <dt>次にやること</dt><dd>週次役員会を招集し、議事録を残してCEOへ要約報告</dd>
+        <dt>次回時刻</dt><dd class="next-at">毎週月曜 9:00頃（初回 2026-12-14）</dd>
+      </dl>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <div>
+          <div class="role">CTO</div>
+          <div class="name">技術責任者（役職エージェント）</div>
+        </div>
+        <span class="badge" style="color:#2563eb;background:#e8effe;border-color:#2563eb">次回予定</span>
+      </div>
+      <div class="activity">定期更新の保守待機中。障害があれば秘書経由で即時対応</div>
+      <dl>
+        <dt>担当</dt><dd>MuseQuant・半導体株ダッシュボード・公開ページ・LINE送信基盤の開発保守</dd>
+        <dt>直近の成果</dt><dd>公開ページをGitHub Pagesに公開し、朝・夕の自動更新を設定済み</dd>
+        <dt>次にやること</dt><dd>公開ページ更新（平日朝8:20頃・夕17:10頃）と半導体ダッシュボード更新（平日15:45）の稼働確認</dd>
+        <dt>次回時刻</dt><dd class="next-at">平日 8:20頃 / 15:45 / 17:10頃</dd>
+      </dl>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <div>
+          <div class="role">CIO</div>
+          <div class="name">運用責任者（役職エージェント）</div>
+        </div>
+        <span class="badge" style="color:#2563eb;background:#e8effe;border-color:#2563eb">次回予定</span>
+      </div>
+      <div class="activity">正式開始待ち。5作戦各100万円、利確+10%／損切り-8%（ルールv2）</div>
+      <dl>
+        <dt>担当</dt><dd>MuseQuant 5作戦の成績監視、ルール変更の過去検証と提案</dd>
+        <dt>直近の成果</dt><dd>利確ライン比較の過去検証で+10%固定が最良となり、ルールv2を採用</dd>
+        <dt>次にやること</dt><dd>MuseQuant正式開始（シグナル取り直し）と成績監視。更新は平日8:02頃・16:45</dd>
+        <dt>次回時刻</dt><dd class="next-at">2026-12-14 朝に正式開始</dd>
+      </dl>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <div>
+          <div class="role">CMO</div>
+          <div class="name">広報責任者（役職エージェント）</div>
+        </div>
+        <span class="badge" style="color:#2563eb;background:#e8effe;border-color:#2563eb">次回予定</span>
+      </div>
+      <div class="activity">公開ページ https://29cdkdcdtr-hub.github.io/musequant/ とLINE朝・夕レポートの運用待機中</div>
+      <dl>
+        <dt>担当</dt><dd>公開ページとLINEレポートの見せ方、Finovaとの差別化（透明性・検証開示）</dd>
+        <dt>直近の成果</dt><dd>LINE公式アカウント接続と朝レポート送信に成功。公開ページを一般公開</dd>
+        <dt>次にやること</dt><dd>LINEレポート送信（平日朝8:10頃・夕17:00）と公開ページの文言・図表改善提案</dd>
+        <dt>次回時刻</dt><dd class="next-at">平日 8:10頃 / 17:00</dd>
+      </dl>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <div>
+          <div class="role">監査役</div>
+          <div class="name">監査（役職エージェント）</div>
+        </div>
+        <span class="badge" style="color:#6b7280;background:#eef0f2;border-color:#6b7280">待機中</span>
+      </div>
+      <div class="activity">監査対象の発生待ち。正式成績と観察記録・過去検証の混同がないか点検する</div>
+      <dl>
+        <dt>担当</dt><dd>成績の水増し・データ遅延・過剰適合のチェック。運用側から独立して指摘</dd>
+        <dt>直近の成果</dt><dd>監査観点（上位1件除外損益・取引数・勝率・データ基準日）を指示書に明記済み</dd>
+        <dt>次にやること</dt><dd>週次役員会で監査意見を提示。重大な問題は即時報告</dd>
+        <dt>次回時刻</dt><dd class="next-at">毎週月曜 9:00頃（初回 2026-12-14）</dd>
+      </dl>
+    </article>
+
+  <h2>活動ログ</h2>
+  <ul class="logs"><li><div class="log-head"><span class="log-role">CMO</span><strong>公開ページとLINE報告を開始</strong><span class="log-time">2026-12-11 14:13 JST</span></div><p>公開ページ https://29cdkdcdtr-hub.github.io/musequant/ を一般公開（平日朝・夕に自動更新）。LINEは平日朝8:10頃・夕17:00に送信。</p></li>
+<li><div class="log-head"><span class="log-role">CIO</span><strong>MuseQuant正式開始日を決定</strong><span class="log-time">2026-12-11 14:13 JST</span></div><p>2026-12-11分は観察のみとして正式成績に含めず、2026-12-14朝にシグナルを取り直して正式開始。5作戦各100万円、利確+10%／損切り-8%。</p></li>
+<li><div class="log-head"><span class="log-role">秘書</span><strong>Muse Holdings（仮）を設立</strong><span class="log-time">2026-12-11 14:13 JST</span></div><p>2026-12-11、CEO太刀掛の承認で設立。秘書=Muse本体、CTO/CIO/CMO/監査役は秘書が招集する役職エージェント。定款・役職指示書・設立議事録を作成。</p></li></ul>
+
+  <h2>メモ</h2>
+  <section class="note"><h3>競合：Finova（AI-Company）</h3><p>太刀掛が設立したAI-Company（Claude Code＋VSCode上の疑似会社）の製品。2026-11-09開始、各100万円×7作戦（P1出遅れ拾い・P2高値突破はLINE候補作戦、M1〜M5は記録のみ）。MuseQuantは2026-12-14正式開始のため、単純な累計比較ではなく期間を揃えた比較と作戦性格の比較を併用する。比較観点：作戦別リターン、最大ドローダウン、勝率、上位1件除外損益、TOPIX連動ETF（1306）比、報告の透明性。</p></section>
+<section class="note"><h3>未決事項（CEO判断待ち）</h3><p>1) 会社名の正式決定（現在は「Muse Holdings（仮）」）<br>2) LINEレポート末尾への公開ページURL掲載（提案済み、回答待ち）</p></section>
+
+  <footer>
+    <p>Muse Holdings（仮）は疑似会社です。MuseQuantはAI株式投資シミュレーションであり、投資助言ではありません。
+    公開ページ: <a href="https://29cdkdcdtr-hub.github.io/musequant/">MuseQuant</a></p>
+  </footer>
+</div>
+</body>
+</html>
