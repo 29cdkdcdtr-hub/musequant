@@ -1,0 +1,919 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#14213d" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="株ポートフォリオ" />
+    <meta name="description" content="初手資金から売買を記録して、現金・保有・資産の推移を見る台帳。データはこのブラウザに保存されます。" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%2314213d'/%3E%3Cpath d='M18 72 L40 48 L55 60 L82 28' fill='none' stroke='%23e8b33d' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+    <title>株ポートフォリオまとめ</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f7f5ef;
+        --surface: #fffdf8;
+        --surface-alt: #efece2;
+        --text: #1c1e24;
+        --dim: #66645b;
+        --border: #ddd8c9;
+        --accent: #14213d;
+        --on-accent: #f7f5ef;
+        --hero-up: #ffb4a2;
+        --hero-down: #a9c6f5;
+        --up: #c73e2e;
+        --down: #2456a6;
+        --radius: 10px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #10131c;
+          --surface: #171b28;
+          --surface-alt: #1f2436;
+          --text: #ece9df;
+          --dim: #a3a0b0;
+          --border: #2c324a;
+          --accent: #e8b33d;
+          --on-accent: #171b28;
+          --hero-up: #8f1d0d;
+          --hero-down: #173f7a;
+          --up: #ff7a66;
+          --down: #7aa7e8;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, sans-serif;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button, select, input { min-height: 2.5rem; font: inherit; }
+      button { cursor: pointer; }
+      button:disabled { opacity: .45; cursor: default; }
+      main { width: 100%; max-width: 48rem; margin: 0 auto; padding: 0 1rem 4rem; }
+      .font-display { font-family: "Hiragino Mincho ProN", "YuMincho", "Noto Serif JP", serif; }
+      .num { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+      header { display: flex; align-items: flex-end; justify-content: space-between; gap: .75rem; padding: 1.5rem 0 .5rem; }
+      h1 { font-size: 1.5rem; line-height: 1.25; margin: 0; }
+      .sub { margin: .25rem 0 0; font-size: .75rem; color: var(--dim); }
+      .badge { flex: none; font-size: .72rem; font-weight: 700; color: var(--dim); border: 1px solid var(--border); border-radius: 999px; padding: .45rem .7rem; background: var(--surface); }
+      .notice, .alert { margin-top: .75rem; border-radius: var(--radius); padding: .6rem .8rem; font-size: .9rem; }
+      .notice { background: var(--surface-alt); }
+      .alert { border: 1px solid var(--up); color: var(--up); }
+      .card { border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius); padding: 1rem; }
+      .section-title { margin: 2.5rem 0 .75rem; }
+      .section-title h2 { font-size: 1.25rem; margin: 0; }
+      .section-title p { margin: .15rem 0 0; font-size: .75rem; color: var(--dim); }
+      .section-title .rule { margin-top: .5rem; height: 1px; background: var(--border); }
+      label.field { display: block; font-size: .75rem; font-weight: 500; color: var(--dim); margin-bottom: .25rem; }
+      input, select {
+        width: 100%; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+        border-radius: var(--radius); padding: .5rem .75rem; font-size: 1rem; outline: none;
+      }
+      input:focus, select:focus { border-color: var(--accent); }
+      .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+      .span2 { grid-column: span 2; }
+      .primary {
+        border: 0; border-radius: var(--radius); background: var(--accent); color: var(--on-accent);
+        padding: .65rem 1.25rem; font-weight: 700;
+      }
+      .ghost {
+        border: 1px solid var(--border); background: var(--surface); color: var(--text);
+        border-radius: var(--radius); padding: .5rem 1rem; font-size: .9rem; font-weight: 600; white-space: nowrap;
+      }
+      .danger-ghost { color: var(--up); border-color: var(--up); }
+      .field-error { color: var(--up); font-size: .9rem; margin: .5rem 0 0; }
+      .hero { margin-top: 1.5rem; border-radius: var(--radius); background: var(--accent); color: var(--on-accent); padding: 1.25rem; }
+      .hero .cap { font-size: .75rem; opacity: .8; margin: 0; }
+      .hero .big { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem 1rem; margin-top: .25rem; }
+      .hero .equity { font-size: 2.3rem; font-weight: 800; line-height: 1.1; }
+      .hero .pnl { font-size: 1.1rem; font-weight: 700; }
+      .up { color: var(--up); } .down { color: var(--down); } .flat { color: var(--dim); }
+      .hero-up { color: var(--hero-up); } .hero-down { color: var(--hero-down); }
+      .hero dl { display: grid; grid-template-columns: repeat(2, 1fr); gap: .75rem 1rem; margin: 1rem 0 0; }
+      @media (min-width: 640px) { .hero dl { grid-template-columns: repeat(3, 1fr); } }
+      .hero dt { font-size: .68rem; opacity: .75; }
+      .hero dd { margin: .1rem 0 0; font-size: 1rem; font-weight: 700; }
+      .empty { border: 1px dashed var(--border); border-radius: var(--radius); padding: 2rem 1rem; text-align: center; font-size: .9rem; color: var(--dim); }
+      .chart-wrap { position: relative; }
+      .chart-wrap svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
+      .chart-legend { display: flex; gap: 1rem; font-size: .7rem; color: var(--dim); margin: .35rem 0 0; padding: 0 .25rem; flex-wrap: wrap; }
+      .chart-legend .range { margin-left: auto; }
+      .tooltip {
+        position: absolute; pointer-events: none; background: var(--surface); color: var(--text);
+        border: 1px solid var(--border); border-radius: 8px; padding: .45rem .6rem; font-size: .75rem;
+        transform: translate(-50%, -115%); white-space: nowrap; box-shadow: 0 4px 16px rgba(0,0,0,.18); display: none; z-index: 2;
+      }
+      .side-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-bottom: 1rem; }
+      .side-toggle button { border-radius: var(--radius); padding: .65rem; font-size: 1rem; font-weight: 800; border: 1px solid var(--border); background: transparent; color: var(--dim); }
+      .side-toggle button[aria-pressed="true"].buy { background: var(--up); border-color: var(--up); color: #fff; }
+      .side-toggle button[aria-pressed="true"].sell { background: var(--down); border-color: var(--down); color: #fff; }
+      .hint { font-size: .78rem; color: var(--dim); margin: .5rem 0 0; }
+      .total-preview { font-size: .95rem; margin: .75rem 0 0; }
+      ul.rows { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius); overflow: hidden; }
+      ul.rows > li { padding: .8rem 1rem; }
+      ul.rows > li + li { border-top: 1px solid var(--border); }
+      .row-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .2rem .75rem; }
+      .row-head .name { font-weight: 700; }
+      .code { font-size: .75rem; color: var(--dim); font-weight: 400; margin-left: .5rem; }
+      .row-sub { margin: .25rem 0 0; font-size: .88rem; color: var(--dim); }
+      .weight { margin-top: .5rem; height: 6px; border-radius: 3px; background: var(--surface-alt); overflow: hidden; }
+      .weight > div { height: 100%; background: var(--accent); }
+      .price-form { display: flex; gap: .5rem; margin-top: .6rem; align-items: end; }
+      .price-form .grow { flex: 1; }
+      .price-form input { padding: .4rem .6rem; }
+      .del { border: 0; background: transparent; color: var(--dim); padding: .4rem .5rem; font-size: .85rem; min-height: 2.5rem; }
+      .capital-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+      @media (min-width: 640px) { .capital-grid { grid-template-columns: repeat(4, 1fr); } }
+      .inline-row { display: flex; align-items: center; gap: .75rem; font-size: .9rem; flex-wrap: wrap; }
+      .inline-row .spacer { margin-left: auto; }
+      .memo { font-size: .75rem; color: var(--dim); }
+      .data-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .8rem; }
+      .file-label {
+        display: inline-flex; align-items: center; min-height: 2.5rem; border: 1px solid var(--border);
+        background: var(--surface); border-radius: var(--radius); padding: .5rem 1rem;
+        font-size: .9rem; font-weight: 600; cursor: pointer; margin: 0; color: var(--text);
+      }
+      .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+      footer { margin-top: 3rem; font-size: .75rem; color: var(--dim); line-height: 1.7; }
+      @media print { .no-print { display: none !important; } body { background: #fff; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <h1 class="font-display">株ポートフォリオまとめ</h1>
+          <p class="sub">初手資金から売買を記録して、資産の推移を見る台帳</p>
+        </div>
+        <span class="badge">GitHub版</span>
+      </header>
+      <p class="hint">記録はこのブラウザの中に保存されます（サーバーには送られません）。別の端末とは共有されないので、下の「データの書き出し」で時々バックアップしてください。</p>
+      <div id="notice" class="notice" role="status" hidden></div>
+      <div id="alert" class="alert" role="alert" hidden></div>
+
+      <section id="initial-section" class="card" style="margin-top:2rem" hidden>
+        <h2 class="font-display" style="margin:0;font-size:1.25rem">まず初手資金を入力</h2>
+        <p style="margin:.4rem 0 0;font-size:.9rem;color:var(--dim)">
+          投資を始める元手を登録すると、そこから「どの銘柄を何円で何株買って売ったか」を記録でき、
+          資産がグラフで見えるようになります。あとから資金追加もできます。
+        </p>
+        <form id="initial-form" class="grid2" style="margin-top:1rem">
+          <div>
+            <label class="field" for="initial-date">開始日</label>
+            <input id="initial-date" type="date" required />
+          </div>
+          <div>
+            <label class="field" for="initial-amount">初手資金（円）</label>
+            <input id="initial-amount" class="num" inputmode="numeric" placeholder="1000000" />
+          </div>
+          <div class="span2">
+            <label class="field" for="initial-memo">メモ（任意）</label>
+            <input id="initial-memo" placeholder="例: 特定口座で開始" maxlength="200" />
+          </div>
+          <p id="initial-error" class="field-error span2" role="alert" hidden></p>
+          <div class="span2"><button type="submit" class="primary">初手資金を登録する</button></div>
+        </form>
+      </section>
+
+      <div id="main-sections" hidden>
+        <section class="hero" id="stats-hero" aria-label="資産サマリー"></section>
+
+        <section>
+          <div class="section-title">
+            <h2 class="font-display">資産グラフ</h2>
+            <p>記録日ごとの資産（現金＋保有の評価）。破線は投入資金（初手＋追加−出金）で、資産が上回ればプラス。保有の評価は現在値（未入力なら直近の約定価格）で計算します。</p>
+            <div class="rule"></div>
+          </div>
+          <div id="chart"></div>
+        </section>
+
+        <section class="no-print">
+          <div class="section-title">
+            <h2 class="font-display">売買を記録</h2>
+            <p>買ったら・売ったら、そのつど記録。保有と現金は自動で計算されます。</p>
+            <div class="rule"></div>
+          </div>
+          <form id="trade-form" class="card">
+            <div class="side-toggle" role="group" aria-label="売買の区別">
+              <button type="button" id="side-buy" class="buy" aria-pressed="true">買った</button>
+              <button type="button" id="side-sell" class="sell" aria-pressed="false">売った</button>
+            </div>
+            <div class="grid2">
+              <div>
+                <label class="field" for="trade-date">約定日</label>
+                <input id="trade-date" type="date" required />
+              </div>
+              <div>
+                <label class="field" for="trade-code">銘柄コード</label>
+                <input id="trade-code" class="num" placeholder="7203" maxlength="16" autocomplete="off" />
+              </div>
+              <div class="span2">
+                <label class="field" for="trade-name">銘柄名（任意）</label>
+                <input id="trade-name" placeholder="トヨタ自動車" maxlength="80" />
+              </div>
+              <div>
+                <label class="field" for="trade-price">株価（円）</label>
+                <input id="trade-price" class="num" inputmode="decimal" placeholder="3273" />
+              </div>
+              <div>
+                <label class="field" for="trade-shares">株数</label>
+                <input id="trade-shares" class="num" inputmode="decimal" placeholder="100" />
+              </div>
+              <div>
+                <label class="field" for="trade-fee">手数料（円・任意）</label>
+                <input id="trade-fee" class="num" inputmode="numeric" placeholder="0" />
+              </div>
+              <div>
+                <label class="field" for="trade-memo">メモ（任意）</label>
+                <input id="trade-memo" placeholder="理由など" maxlength="200" />
+              </div>
+            </div>
+            <p id="held-hint" class="hint" hidden></p>
+            <p id="total-preview" class="total-preview num" hidden></p>
+            <p id="trade-error" class="field-error" role="alert" hidden></p>
+            <button type="submit" id="trade-submit" class="primary" style="margin-top:1rem">買いを記録する</button>
+          </form>
+        </section>
+
+        <section>
+          <div class="section-title">
+            <h2 class="font-display">保有銘柄</h2>
+            <p>株価×株数と含み損益。GitHub版はサーバーがないため現在値は手入力です（証券アプリの終値を入れてください）。</p>
+            <div class="rule"></div>
+          </div>
+          <div id="positions"></div>
+        </section>
+
+        <section class="no-print">
+          <div class="section-title">
+            <h2 class="font-display">資金追加・出金</h2>
+            <p>途中でお金を足したら「資金追加」、引き出したら「出金」。損益の計算に反映されます。</p>
+            <div class="rule"></div>
+          </div>
+          <form id="capital-form" class="card">
+            <div class="capital-grid">
+              <div>
+                <label class="field" for="capital-kind">区別</label>
+                <select id="capital-kind">
+                  <option value="deposit">資金追加</option>
+                  <option value="withdrawal">出金</option>
+                </select>
+              </div>
+              <div>
+                <label class="field" for="capital-date">日付</label>
+                <input id="capital-date" type="date" required />
+              </div>
+              <div>
+                <label class="field" for="capital-amount">金額（円）</label>
+                <input id="capital-amount" class="num" inputmode="numeric" placeholder="100000" />
+              </div>
+              <div>
+                <label class="field" for="capital-memo">メモ（任意）</label>
+                <input id="capital-memo" maxlength="200" />
+              </div>
+            </div>
+            <p id="capital-error" class="field-error" role="alert" hidden></p>
+            <button type="submit" id="capital-submit" class="primary" style="margin-top:.8rem">資金を追加する</button>
+          </form>
+          <div id="capital-list" style="margin-top:.75rem"></div>
+        </section>
+
+        <section>
+          <div class="section-title">
+            <h2 class="font-display">売買の記録</h2>
+            <p>売却の確定損益は先入先出（古い買いから売った扱い）で自動計算。</p>
+            <div class="rule"></div>
+          </div>
+          <div id="trade-history"></div>
+        </section>
+      </div>
+
+      <section class="no-print">
+        <div class="section-title">
+          <h2 class="font-display">データの書き出し・読み込み</h2>
+          <p>記録はこのブラウザだけに残ります。機種変更やブラウザのデータ削除に備えて、JSONファイルでバックアップ・移行できます。GitHub Pagesに置いてスマホのホーム画面に追加すれば、アプリのように開けます。</p>
+          <div class="rule"></div>
+        </div>
+        <div class="card">
+          <div class="data-actions" style="margin-top:0">
+            <button type="button" id="export-btn" class="ghost">データを書き出す（JSON）</button>
+            <label class="file-label" for="import-file">データを読み込む（JSON）</label>
+            <input id="import-file" class="visually-hidden" type="file" accept="application/json,.json" />
+            <button type="button" id="wipe-btn" class="ghost danger-ghost">全データを削除</button>
+          </div>
+          <p id="data-hint" class="hint">読み込むと今の記録は置き換わります。先に書き出しておくと安心です。</p>
+        </div>
+      </section>
+
+      <footer>
+        このページは1ファイルで完結しています。GitHubリポジトリに index.html として置き、GitHub Pagesを有効にすればそのまま公開できます（記録データ自体は公開されず、各ブラウザの中だけに残ります）。
+      </footer>
+    </main>
+
+    <script>
+      "use strict";
+      var STORAGE_KEY = "kabuportfolio-github-v1";
+
+      function todayJst() {
+        return new Intl.DateTimeFormat("en-CA", {
+          timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit"
+        }).format(new Date());
+      }
+      function esc(s) {
+        return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+      }
+      function yen(v) { return Math.round(v).toLocaleString("ja-JP") + "円"; }
+      function signedYen(v) { return (v > 0 ? "+" : v < 0 ? "−" : "") + yen(Math.abs(v)); }
+      function signedPct(v) {
+        if (v == null || !isFinite(v)) return "—";
+        return (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(2) + "%";
+      }
+      function priceFmt(v) {
+        return Number(v).toLocaleString("ja-JP", { maximumFractionDigits: v < 100 ? 2 : 0 });
+      }
+      function sharesFmt(v) {
+        return Number(v).toLocaleString("ja-JP", { maximumFractionDigits: 4 });
+      }
+      function pnlClass(v) { return v > 0 ? "up" : v < 0 ? "down" : "flat"; }
+      function heroPnlClass(v) { return v > 0 ? "hero-up" : v < 0 ? "hero-down" : ""; }
+      function normalizeCode(code) {
+        return String(code || "").trim().toUpperCase().replace(/\.T$/, "");
+      }
+
+      // ---------- state ----------
+      function emptyState() { return { capital: [], trades: [], prices: {}, nextId: 1 }; }
+      function loadState() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return emptyState();
+          var parsed = JSON.parse(raw);
+          return sanitize(parsed) || emptyState();
+        } catch (e) { return emptyState(); }
+      }
+      function sanitize(parsed) {
+        if (!parsed || typeof parsed !== "object") return null;
+        if (!Array.isArray(parsed.capital) || !Array.isArray(parsed.trades)) return null;
+        var capital = [], trades = [], prices = {}, maxId = 0;
+        for (var i = 0; i < parsed.capital.length; i++) {
+          var c = parsed.capital[i];
+          if (!c || !/^\d{4}-\d{2}-\d{2}$/.test(c.eventDate || "")) return null;
+          if (["initial", "deposit", "withdrawal"].indexOf(c.kind) < 0) return null;
+          if (!(Number(c.amount) > 0)) return null;
+          var cid = Number(c.id) > 0 ? Number(c.id) : i + 1;
+          maxId = Math.max(maxId, cid);
+          capital.push({ id: cid, eventDate: c.eventDate, kind: c.kind, amount: Number(c.amount), memo: String(c.memo || "").slice(0, 200) });
+        }
+        for (var j = 0; j < parsed.trades.length; j++) {
+          var t = parsed.trades[j];
+          if (!t || !/^\d{4}-\d{2}-\d{2}$/.test(t.tradeDate || "")) return null;
+          if (t.side !== "buy" && t.side !== "sell") return null;
+          if (!(Number(t.price) > 0) || !(Number(t.shares) > 0)) return null;
+          if (!normalizeCode(t.code)) return null;
+          var tid = Number(t.id) > 0 ? Number(t.id) : j + 1;
+          maxId = Math.max(maxId, tid);
+          trades.push({
+            id: tid, tradeDate: t.tradeDate, code: normalizeCode(t.code),
+            name: String(t.name || "").slice(0, 80), side: t.side,
+            price: Number(t.price), shares: Number(t.shares),
+            fee: Math.max(0, Number(t.fee) || 0), memo: String(t.memo || "").slice(0, 200)
+          });
+        }
+        if (parsed.prices && typeof parsed.prices === "object") {
+          Object.keys(parsed.prices).forEach(function (code) {
+            var p = parsed.prices[code];
+            if (p && Number(p.price) > 0) {
+              prices[normalizeCode(code)] = { price: Number(p.price), updatedAt: String(p.updatedAt || "") };
+            }
+          });
+        }
+        var nextId = Number(parsed.nextId) > maxId ? Number(parsed.nextId) : maxId + 1;
+        return { capital: capital, trades: trades, prices: prices, nextId: nextId };
+      }
+      var state = loadState();
+      function save() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+        catch (e) { showAlert("ブラウザに保存できませんでした。プライベートブラウズ等でないか確認してください。"); }
+      }
+
+      // ---------- ledger ----------
+      function ledgerEvents(capital, trades) {
+        var events = capital.map(function (row) { return { date: row.eventDate, order: row.id, kind: "capital", row: row }; })
+          .concat(trades.map(function (row) { return { date: row.tradeDate, order: 1000000 + row.id, kind: "trade", row: row }; }));
+        events.sort(function (a, b) { return a.date === b.date ? a.order - b.order : a.date < b.date ? -1 : 1; });
+        return events;
+      }
+      function validateLedger(capital, trades) {
+        var cash = 0, held = {};
+        var events = ledgerEvents(capital, trades);
+        for (var i = 0; i < events.length; i++) {
+          var event = events[i];
+          if (event.kind === "capital") {
+            cash += event.row.kind === "withdrawal" ? -event.row.amount : event.row.amount;
+            if (cash < -0.01) return "現金が不足します。出金額を見直すか、先に資金を追加してください。";
+          } else {
+            var t = event.row;
+            if (t.side === "buy") {
+              cash -= t.price * t.shares + t.fee;
+              held[t.code] = (held[t.code] || 0) + t.shares;
+              if (cash < -0.01) return "現金が不足します。初手資金・資金追加を先に登録するか、株数を見直してください。";
+            } else {
+              var have = held[t.code] || 0;
+              if (t.shares > have + 0.0001) return "保有は" + sharesFmt(have) + "株です。それ以上は売れません。買い記録を確認してください。";
+              held[t.code] = have - t.shares;
+              cash += t.price * t.shares - t.fee;
+            }
+          }
+        }
+        return null;
+      }
+      function computeLedger() {
+        var cash = 0, contributed = 0, realizedTotal = 0;
+        var realizedByTrade = {}, lots = {}, names = {}, lastTradePrice = {};
+        var events = ledgerEvents(state.capital, state.trades);
+        events.forEach(function (event) {
+          if (event.kind === "capital") {
+            var delta = event.row.kind === "withdrawal" ? -event.row.amount : event.row.amount;
+            cash += delta; contributed += delta;
+            return;
+          }
+          var t = event.row;
+          if (t.name) names[t.code] = t.name;
+          lastTradePrice[t.code] = t.price;
+          if (t.side === "buy") {
+            cash -= t.price * t.shares + t.fee;
+            (lots[t.code] = lots[t.code] || []).push({ shares: t.shares, price: t.price });
+          } else {
+            cash += t.price * t.shares - t.fee;
+            var remaining = t.shares, cost = 0, list = lots[t.code] || [];
+            while (remaining > 0.0001 && list.length > 0) {
+              var lot = list[0], take = Math.min(lot.shares, remaining);
+              cost += take * lot.price;
+              lot.shares -= take; remaining -= take;
+              if (lot.shares <= 0.0001) list.shift();
+            }
+            var realized = t.price * t.shares - t.fee - cost;
+            realizedByTrade[t.id] = realized;
+            realizedTotal += realized;
+          }
+        });
+        var positions = [];
+        Object.keys(lots).forEach(function (code) {
+          var list = lots[code];
+          var shares = list.reduce(function (s, l) { return s + l.shares; }, 0);
+          if (shares <= 0.0001) return;
+          var costBasis = list.reduce(function (s, l) { return s + l.shares * l.price; }, 0);
+          var manual = state.prices[code];
+          var price = manual ? manual.price : null;
+          var fallback = lastTradePrice[code] != null ? lastTradePrice[code] : costBasis / shares;
+          var marketValue = shares * (price != null ? price : fallback);
+          positions.push({
+            code: code, name: names[code] || "", shares: shares,
+            avgCost: costBasis / shares, costBasis: costBasis,
+            price: price, priceUpdatedAt: manual ? manual.updatedAt : "",
+            lastTradePrice: fallback, marketValue: marketValue,
+            unrealizedPnl: marketValue - costBasis,
+            unrealizedPct: costBasis > 0 ? (marketValue - costBasis) / costBasis * 100 : null
+          });
+        });
+        positions.sort(function (a, b) { return b.marketValue - a.marketValue; });
+        var holdingsValue = positions.reduce(function (s, p) { return s + p.marketValue; }, 0);
+        var equity = cash + holdingsValue;
+
+        // 資産曲線: 記録日ごとに現金＋保有×直近約定価格。最終点は現在値ベース。
+        var curve = [];
+        if (events.length > 0) {
+          var dateSet = {};
+          events.forEach(function (e) { dateSet[e.date] = true; });
+          var today = todayJst();
+          var dates = Object.keys(dateSet).sort();
+          if (dates[dates.length - 1] < today) dates.push(today);
+          var idx = 0, cCash = 0, cContributed = 0, cShares = {}, cLast = {};
+          dates.forEach(function (date) {
+            while (idx < events.length && events[idx].date <= date) {
+              var event = events[idx++];
+              if (event.kind === "capital") {
+                var d = event.row.kind === "withdrawal" ? -event.row.amount : event.row.amount;
+                cCash += d; cContributed += d;
+              } else {
+                var t = event.row;
+                cLast[t.code] = t.price;
+                if (t.side === "buy") { cCash -= t.price * t.shares + t.fee; cShares[t.code] = (cShares[t.code] || 0) + t.shares; }
+                else { cCash += t.price * t.shares - t.fee; cShares[t.code] = (cShares[t.code] || 0) - t.shares; }
+              }
+            }
+            var value = 0;
+            Object.keys(cShares).forEach(function (code) {
+              if (cShares[code] > 0.0001) value += cShares[code] * (cLast[code] || 0);
+            });
+            curve.push({ date: date, equity: cCash + value, cash: cCash, holdingsValue: value, contributed: cContributed });
+          });
+          var last = curve[curve.length - 1];
+          if (last) { last.equity = equity; last.cash = cash; last.holdingsValue = holdingsValue; last.contributed = contributed; }
+        }
+        return {
+          cash: cash, contributed: contributed, holdingsValue: holdingsValue, equity: equity,
+          pnl: equity - contributed,
+          pnlPct: contributed > 0 ? (equity - contributed) / contributed * 100 : null,
+          realizedTotal: realizedTotal,
+          unrealizedTotal: positions.reduce(function (s, p) { return s + p.unrealizedPnl; }, 0),
+          realizedByTrade: realizedByTrade, positions: positions, curve: curve, names: names
+        };
+      }
+
+      // ---------- UI helpers ----------
+      function $(id) { return document.getElementById(id); }
+      function showNotice(msg) { var el = $("notice"); el.textContent = msg; el.hidden = !msg; if (msg) $("alert").hidden = true; }
+      function showAlert(msg) { var el = $("alert"); el.textContent = msg; el.hidden = !msg; if (msg) $("notice").hidden = true; }
+      function fieldError(id, msg) { var el = $(id); el.textContent = msg || ""; el.hidden = !msg; }
+
+      var side = "buy";
+      function setSide(next) {
+        side = next;
+        $("side-buy").setAttribute("aria-pressed", String(side === "buy"));
+        $("side-sell").setAttribute("aria-pressed", String(side === "sell"));
+        $("trade-submit").textContent = side === "buy" ? "買いを記録する" : "売りを記録する";
+        updateTradeHints();
+      }
+      function updateTradeHints() {
+        var code = normalizeCode($("trade-code").value);
+        var price = Number($("trade-price").value), shares = Number($("trade-shares").value), fee = Number($("trade-fee").value);
+        var preview = $("total-preview");
+        if (price > 0 && shares > 0) {
+          preview.hidden = false;
+          preview.textContent = priceFmt(price) + "円 × " + sharesFmt(shares) + "株 ＝ " + yen(price * shares) +
+            (fee > 0 ? "（手数料 " + yen(fee) + "）" : "");
+        } else preview.hidden = true;
+        var hint = $("held-hint");
+        if (side === "sell" && code) {
+          var ledger = computeLedger();
+          var held = null;
+          ledger.positions.forEach(function (p) { if (p.code === code) held = p; });
+          hint.hidden = false;
+          hint.textContent = held
+            ? "現在の保有: " + sharesFmt(held.shares) + "株（平均取得 " + priceFmt(held.avgCost) + "円）"
+            : "この銘柄の保有記録がありません";
+        } else hint.hidden = true;
+      }
+
+      // ---------- chart ----------
+      function renderChart(curve) {
+        var wrap = $("chart");
+        if (curve.length < 2) {
+          wrap.innerHTML = '<p class="empty">売買を記録して日が経つと、ここに資産の推移が描かれます。</p>';
+          return;
+        }
+        var W = 720, H = 280, padL = 58, padR = 14, padT = 14, padB = 30;
+        var iw = W - padL - padR, ih = H - padT - padB;
+        var values = [];
+        curve.forEach(function (p) { values.push(p.equity, p.contributed); });
+        var min = Math.min.apply(null, values), max = Math.max.apply(null, values);
+        if (max - min < 1) { var pad0 = Math.max(1000, Math.abs(max) * 0.05); min -= pad0; max += pad0; }
+        else { var padV = (max - min) * 0.08; min -= padV; max += padV; }
+        function x(i) { return padL + (curve.length === 1 ? iw / 2 : iw * i / (curve.length - 1)); }
+        function y(v) { return padT + ih * (1 - (v - min) / (max - min)); }
+        var line = curve.map(function (p, i) { return (i === 0 ? "M" : "L") + x(i).toFixed(1) + "," + y(p.equity).toFixed(1); }).join(" ");
+        var area = line + " L" + x(curve.length - 1).toFixed(1) + "," + (padT + ih) + " L" + x(0).toFixed(1) + "," + (padT + ih) + " Z";
+        var step = "";
+        curve.forEach(function (p, i) {
+          if (i === 0) step += "M" + x(0).toFixed(1) + "," + y(p.contributed).toFixed(1);
+          else step += " L" + x(i).toFixed(1) + "," + y(curve[i - 1].contributed).toFixed(1) + " L" + x(i).toFixed(1) + "," + y(p.contributed).toFixed(1);
+        });
+        var grid = "", ticks = 4;
+        for (var g = 0; g <= ticks; g++) {
+          var v = min + (max - min) * g / ticks, gy = y(v);
+          grid += '<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + gy.toFixed(1) + '" stroke="var(--border)" stroke-dasharray="3 3"/>' +
+            '<text x="' + (padL - 6) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="end" font-size="11" fill="var(--dim)">' + Math.round(v / 10000).toLocaleString("ja-JP") + "万</text>";
+        }
+        var labelIdx = [0, Math.floor((curve.length - 1) / 2), curve.length - 1]
+          .filter(function (v, i, a) { return a.indexOf(v) === i; });
+        var labels = labelIdx.map(function (i) {
+          var anchor = i === 0 ? "start" : i === curve.length - 1 ? "end" : "middle";
+          return '<text x="' + x(i).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="' + anchor + '" font-size="11" fill="var(--dim)">' +
+            esc(curve[i].date.slice(5).replace("-", "/")) + "</text>";
+        }).join("");
+        var dots = curve.map(function (p, i) {
+          return '<circle class="pt" data-i="' + i + '" cx="' + x(i).toFixed(1) + '" cy="' + y(p.equity).toFixed(1) + '" r="3.5" fill="var(--accent)"/>';
+        }).join("");
+        wrap.innerHTML =
+          '<div class="card chart-wrap" style="padding:.75rem">' +
+          '<svg id="equity-svg" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="資産の推移グラフ">' +
+          grid +
+          '<path d="' + area + '" fill="var(--accent)" fill-opacity="0.14"/>' +
+          '<path d="' + step + '" fill="none" stroke="var(--dim)" stroke-width="1.5" stroke-dasharray="5 4"/>' +
+          '<path d="' + line + '" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>' +
+          dots + labels + "</svg>" +
+          '<div class="tooltip num" id="chart-tooltip"></div>' +
+          '<p class="chart-legend"><span>━ 資産</span><span>┄ 投入資金</span>' +
+          '<span class="range num">' + esc(curve[0].date) + " 〜 " + esc(curve[curve.length - 1].date) + "</span></p></div>";
+        var svg = $("equity-svg"), tip = $("chart-tooltip");
+        function onMove(ev) {
+          var rect = svg.getBoundingClientRect();
+          var clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
+          var sx = (clientX - rect.left) / rect.width * W;
+          var best = 0, bestDist = Infinity;
+          curve.forEach(function (p, i) { var d = Math.abs(x(i) - sx); if (d < bestDist) { bestDist = d; best = i; } });
+          var p = curve[best];
+          tip.style.display = "block";
+          tip.style.left = (x(best) / W * 100) + "%";
+          tip.style.top = (y(p.equity) / H * 100) + "%";
+          tip.innerHTML = esc(p.date) + "<br>資産 " + esc(yen(p.equity)) + "<br>投入 " + esc(yen(p.contributed));
+        }
+        svg.addEventListener("pointermove", onMove);
+        svg.addEventListener("pointerdown", onMove);
+        svg.addEventListener("pointerleave", function () { tip.style.display = "none"; });
+      }
+
+      // ---------- render ----------
+      function render() {
+        var hasInitial = state.capital.some(function (c) { return c.kind === "initial"; });
+        $("initial-section").hidden = hasInitial;
+        $("main-sections").hidden = !hasInitial;
+        if (!hasInitial) return;
+        var L = computeLedger();
+
+        var cells = [
+          { label: "現金", value: yen(L.cash), cls: "" },
+          { label: "保有評価額", value: yen(L.holdingsValue), cls: "" },
+          { label: "投入資金（追加・出金込み）", value: yen(L.contributed), cls: "" },
+          { label: "確定損益", value: signedYen(L.realizedTotal), cls: heroPnlClass(L.realizedTotal) },
+          { label: "含み損益", value: signedYen(L.unrealizedTotal), cls: heroPnlClass(L.unrealizedTotal) }
+        ];
+        $("stats-hero").innerHTML =
+          '<p class="cap">現在の資産（現金＋保有評価額）</p>' +
+          '<div class="big"><span class="equity num">' + esc(yen(L.equity)) + '</span>' +
+          '<span class="pnl num ' + heroPnlClass(L.pnl) + '">' + esc(signedYen(L.pnl)) + "（" + esc(signedPct(L.pnlPct)) + "）</span></div>" +
+          "<dl>" + cells.map(function (c) {
+            return "<div><dt>" + esc(c.label) + '</dt><dd class="num ' + c.cls + '">' + esc(c.value) + "</dd></div>";
+          }).join("") + "</dl>";
+
+        renderChart(L.curve);
+
+        // positions
+        var totalValue = L.positions.reduce(function (s, p) { return s + p.marketValue; }, 0);
+        if (L.positions.length === 0) {
+          $("positions").innerHTML = '<p class="hint" style="font-size:.9rem">保有はまだありません。買ったら上のフォームで記録してください。</p>';
+        } else {
+          $("positions").innerHTML = '<ul class="rows">' + L.positions.map(function (p) {
+            var priceText = p.price != null
+              ? priceFmt(p.price) + "円 × " + sharesFmt(p.shares) + "株 ＝ " + yen(p.marketValue)
+              : "現在値未入力（直近の約定 " + priceFmt(p.lastTradePrice) + "円 × " + sharesFmt(p.shares) + "株 ＝ " + yen(p.marketValue) + " で計算中）";
+            return "<li>" +
+              '<div class="row-head"><span class="name">' + esc(p.name || p.code) +
+              '<span class="code num">' + esc(p.code) + "</span></span>" +
+              '<span class="num" style="font-weight:700"><span class="' + pnlClass(p.unrealizedPnl) + '">' +
+              esc(signedYen(p.unrealizedPnl)) + "（" + esc(signedPct(p.unrealizedPct)) + "）</span></span></div>" +
+              '<p class="row-sub num">' + esc(priceText) + '<span style="margin-left:.6rem">取得 ' + esc(priceFmt(p.avgCost)) + "円</span>" +
+              (p.priceUpdatedAt ? '<span style="margin-left:.6rem">現在値 ' + esc(p.priceUpdatedAt) + " 入力</span>" : "") + "</p>" +
+              (totalValue > 0 ? '<div class="weight" aria-hidden="true"><div style="width:' + Math.max(2, p.marketValue / totalValue * 100).toFixed(1) + '%"></div></div>' : "") +
+              '<form class="price-form no-print" data-price-code="' + esc(p.code) + '">' +
+              '<div class="grow"><label class="field" for="price-' + esc(p.code) + '">現在値（円）</label>' +
+              '<input id="price-' + esc(p.code) + '" class="num" inputmode="decimal" placeholder="' + esc(priceFmt(p.lastTradePrice)) + '" value="' +
+              (p.price != null ? esc(String(p.price)) : "") + '" /></div>' +
+              '<button type="submit" class="ghost">現在値を保存</button></form>' +
+              "</li>";
+          }).join("") + "</ul>";
+          Array.prototype.forEach.call(document.querySelectorAll("[data-price-code]"), function (form) {
+            form.addEventListener("submit", function (ev) {
+              ev.preventDefault();
+              var code = form.getAttribute("data-price-code");
+              var input = form.querySelector("input");
+              var value = Number(input.value);
+              if (input.value.trim() === "") {
+                delete state.prices[code];
+                save(); render();
+                showNotice(code + " の現在値を消しました（直近の約定価格で計算します）。");
+              } else if (value > 0) {
+                state.prices[code] = { price: value, updatedAt: todayJst() };
+                save(); render();
+                showNotice(code + " の現在値を " + priceFmt(value) + "円 に更新しました。");
+              } else {
+                showAlert("現在値は0より大きい数字で入れてください。");
+              }
+            });
+          });
+        }
+
+        // capital list (newest first)
+        var kindLabel = { initial: "初手資金", deposit: "資金追加", withdrawal: "出金" };
+        var capitalDesc = state.capital.slice().reverse();
+        $("capital-list").innerHTML = '<ul class="rows">' + capitalDesc.map(function (c) {
+          return '<li><div class="inline-row">' +
+            '<span class="num" style="color:var(--dim)">' + esc(c.eventDate) + "</span>" +
+            "<span style=\"font-weight:600\">" + esc(kindLabel[c.kind]) + "</span>" +
+            '<span class="num spacer" style="font-weight:700"><span class="' + (c.kind === "withdrawal" ? "down" : "") + '">' +
+            (c.kind === "withdrawal" ? "−" : "+") + esc(yen(c.amount)) + "</span></span>" +
+            (c.memo ? '<span class="memo">' + esc(c.memo) + "</span>" : "") +
+            '<button type="button" class="del no-print" data-del-capital="' + c.id + '" aria-label="' +
+            esc(c.eventDate + "の" + kindLabel[c.kind]) + 'を削除">削除</button>' +
+            "</div></li>";
+        }).join("") + "</ul>";
+        Array.prototype.forEach.call(document.querySelectorAll("[data-del-capital]"), function (btn) {
+          btn.addEventListener("click", function () {
+            var id = Number(btn.getAttribute("data-del-capital"));
+            var rest = state.capital.filter(function (c) { return c.id !== id; });
+            var problem = validateLedger(rest, state.trades);
+            if (problem) { showAlert("この資金を消すと台帳が合わなくなります: " + problem); return; }
+            state.capital = rest;
+            save(); render();
+            showNotice("資金の記録を削除しました。");
+          });
+        });
+
+        // trade history (newest first)
+        if (state.trades.length === 0) {
+          $("trade-history").innerHTML = '<p class="hint" style="font-size:.9rem">まだ記録がありません。</p>';
+        } else {
+          var tradesDesc = state.trades.slice().reverse();
+          $("trade-history").innerHTML = '<ul class="rows">' + tradesDesc.map(function (t) {
+            var realized = t.side === "sell" ? L.realizedByTrade[t.id] : null;
+            var sub = "";
+            if (realized != null || t.fee > 0 || t.memo) {
+              sub = '<p class="row-sub" style="font-size:.78rem">' +
+                (realized != null ? '<span class="num ' + pnlClass(realized) + '" style="font-weight:700">確定 ' + esc(signedYen(realized)) + "</span>" : "") +
+                (t.fee > 0 ? '<span class="num" style="margin-left:.6rem">手数料 ' + esc(yen(t.fee)) + "</span>" : "") +
+                (t.memo ? '<span style="margin-left:.6rem">' + esc(t.memo) + "</span>" : "") + "</p>";
+            }
+            return '<li><div class="inline-row">' +
+              '<span class="num" style="color:var(--dim)">' + esc(t.tradeDate) + "</span>" +
+              '<span class="' + (t.side === "buy" ? "up" : "down") + '" style="font-weight:800">' + (t.side === "buy" ? "買い" : "売り") + "</span>" +
+              "<span style=\"font-weight:600\">" + esc(t.name || t.code) + '<span class="code num">' + esc(t.code) + "</span></span>" +
+              '<span class="num spacer">' + esc(priceFmt(t.price)) + "円 × " + esc(sharesFmt(t.shares)) + "株 ＝ " + esc(yen(t.price * t.shares)) + "</span>" +
+              '<button type="button" class="del no-print" data-del-trade="' + t.id + '" aria-label="' +
+              esc(t.tradeDate + "の" + (t.name || t.code) + (t.side === "buy" ? "買い" : "売り")) + '記録を削除">削除</button>' +
+              "</div>" + sub + "</li>";
+          }).join("") + "</ul>";
+          Array.prototype.forEach.call(document.querySelectorAll("[data-del-trade]"), function (btn) {
+            btn.addEventListener("click", function () {
+              var id = Number(btn.getAttribute("data-del-trade"));
+              var rest = state.trades.filter(function (t) { return t.id !== id; });
+              var problem = validateLedger(state.capital, rest);
+              if (problem) { showAlert("この記録を消すと台帳が合わなくなります: " + problem); return; }
+              state.trades = rest;
+              save(); render();
+              showNotice("売買の記録を削除しました。");
+            });
+          });
+        }
+        updateTradeHints();
+      }
+
+      // ---------- forms ----------
+      function init() {
+        var today = todayJst();
+        $("initial-date").value = today;
+        $("trade-date").value = today;
+        $("capital-date").value = today;
+
+        $("initial-form").addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          var amount = Number($("initial-amount").value);
+          if (!(amount > 0)) { fieldError("initial-error", "初手資金の金額を入れてください（例: 1000000）"); return; }
+          fieldError("initial-error", "");
+          state.capital.push({
+            id: state.nextId++, eventDate: $("initial-date").value || today,
+            kind: "initial", amount: amount, memo: $("initial-memo").value.trim().slice(0, 200)
+          });
+          save(); render();
+          showNotice("初手資金を登録しました。次に買った銘柄を記録しましょう。");
+        });
+
+        $("side-buy").addEventListener("click", function () { setSide("buy"); });
+        $("side-sell").addEventListener("click", function () { setSide("sell"); });
+        ["trade-code", "trade-price", "trade-shares", "trade-fee"].forEach(function (id) {
+          $(id).addEventListener("input", updateTradeHints);
+        });
+        $("trade-code").addEventListener("change", function () {
+          var code = normalizeCode($("trade-code").value);
+          if (code && !$("trade-name").value.trim()) {
+            var names = computeLedger().names;
+            if (names[code]) $("trade-name").value = names[code];
+          }
+          updateTradeHints();
+        });
+
+        $("trade-form").addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          var code = normalizeCode($("trade-code").value);
+          var price = Number($("trade-price").value);
+          var shares = Number($("trade-shares").value);
+          var fee = $("trade-fee").value.trim() === "" ? 0 : Number($("trade-fee").value);
+          if (!code) { fieldError("trade-error", "銘柄コードを入れてください（例: 7203）"); return; }
+          if (!(price > 0)) { fieldError("trade-error", "株価を入れてください"); return; }
+          if (!(shares > 0)) { fieldError("trade-error", "株数を入れてください"); return; }
+          if (!(fee >= 0)) { fieldError("trade-error", "手数料は0以上の数字で入れてください"); return; }
+          var trade = {
+            id: state.nextId, tradeDate: $("trade-date").value || today, code: code,
+            name: $("trade-name").value.trim().slice(0, 80), side: side,
+            price: price, shares: shares, fee: fee,
+            memo: $("trade-memo").value.trim().slice(0, 200)
+          };
+          var problem = validateLedger(state.capital, state.trades.concat([trade]));
+          if (problem) { fieldError("trade-error", problem); return; }
+          fieldError("trade-error", "");
+          state.nextId++;
+          state.trades.push(trade);
+          save();
+          $("trade-price").value = ""; $("trade-shares").value = "";
+          $("trade-fee").value = ""; $("trade-memo").value = "";
+          render();
+          showNotice((side === "buy" ? "買い" : "売り") + "を記録しました（" +
+            (trade.name || trade.code) + " " + priceFmt(trade.price) + "円 × " + sharesFmt(trade.shares) + "株）。");
+        });
+
+        $("capital-kind").addEventListener("change", function () {
+          $("capital-submit").textContent = $("capital-kind").value === "deposit" ? "資金を追加する" : "出金を記録する";
+        });
+        $("capital-form").addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          var amount = Number($("capital-amount").value);
+          if (!(amount > 0)) { fieldError("capital-error", "金額を入れてください"); return; }
+          var entry = {
+            id: state.nextId, eventDate: $("capital-date").value || today,
+            kind: $("capital-kind").value, amount: amount,
+            memo: $("capital-memo").value.trim().slice(0, 200)
+          };
+          var problem = validateLedger(state.capital.concat([entry]), state.trades);
+          if (problem) { fieldError("capital-error", problem); return; }
+          fieldError("capital-error", "");
+          state.nextId++;
+          state.capital.push(entry);
+          save();
+          $("capital-amount").value = ""; $("capital-memo").value = "";
+          render();
+          showNotice(entry.kind === "deposit" ? "資金を追加しました。" : "出金を記録しました。");
+        });
+
+        $("export-btn").addEventListener("click", function () {
+          var payload = JSON.stringify({
+            app: "kabuportfolio-github", version: 1, exportedAt: new Date().toISOString(),
+            capital: state.capital, trades: state.trades, prices: state.prices, nextId: state.nextId
+          }, null, 2);
+          var blob = new Blob([payload], { type: "application/json" });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url;
+          a.download = "kabuportfolio-" + todayJst().replace(/-/g, "") + ".json";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+          showNotice("データを書き出しました。ファイルは大切に保管してください。");
+        });
+
+        $("import-file").addEventListener("change", function (ev) {
+          var file = ev.target.files && ev.target.files[0];
+          ev.target.value = "";
+          if (!file) return;
+          var reader = new FileReader();
+          reader.onload = function () {
+            try {
+              var parsed = JSON.parse(String(reader.result));
+              var next = sanitize(parsed);
+              if (!next) { showAlert("読み込めませんでした。このアプリで書き出したJSONファイルを選んでください。"); return; }
+              var problem = validateLedger(next.capital, next.trades);
+              if (problem) { showAlert("読み込めませんでした。台帳が合いません: " + problem); return; }
+              state = next;
+              save(); render();
+              showNotice("データを読み込みました（資金 " + state.capital.length + "件・売買 " + state.trades.length + "件）。");
+            } catch (e) {
+              showAlert("読み込めませんでした。JSONファイルの内容を確認してください。");
+            }
+          };
+          reader.readAsText(file);
+        });
+
+        var wipeArmed = false, wipeTimer = null;
+        $("wipe-btn").addEventListener("click", function () {
+          if (!wipeArmed) {
+            wipeArmed = true;
+            $("wipe-btn").textContent = "本当に全データを削除する";
+            $("data-hint").textContent = "もう一度押すと、このブラウザの記録が全部消えます。先に書き出しをおすすめします。";
+            wipeTimer = setTimeout(function () {
+              wipeArmed = false;
+              $("wipe-btn").textContent = "全データを削除";
+            }, 6000);
+            return;
+          }
+          clearTimeout(wipeTimer);
+          wipeArmed = false;
+          $("wipe-btn").textContent = "全データを削除";
+          state = emptyState();
+          save(); render();
+          showNotice("全データを削除しました。");
+        });
+
+        render();
+      }
+      init();
+    </script>
+  </body>
+</html>
