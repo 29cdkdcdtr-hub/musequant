@@ -188,7 +188,7 @@
         <section>
           <div class="section-title">
             <h2 class="font-display">資産グラフ</h2>
-            <p>記録日ごとの資産（現金＋保有の評価）。破線は投入資金（初手＋追加−出金）で、資産が上回ればプラス。保有の評価は現在値（未入力なら直近の約定価格）で計算します。</p>
+            <p>記録日ごとの資産（現金＋保有の評価）。破線は投入資金（初手＋追加−出金）で、資産が上回ればプラス。その差を色の帯で示します。保有の評価は現在値（未入力なら直近の約定価格）で計算します。</p>
             <div class="rule"></div>
           </div>
           <div id="chart"></div>
@@ -565,51 +565,120 @@
       }
 
       // ---------- chart ----------
+      var lastChartWidth = 0;
       function renderChart(curve) {
         var wrap = $("chart");
         if (curve.length < 2) {
           wrap.innerHTML = '<p class="empty">売買を記録して日が経つと、ここに資産の推移が描かれます。</p>';
           return;
         }
-        var W = 720, H = 280, padL = 58, padR = 14, padT = 14, padB = 30;
-        var iw = W - padL - padR, ih = H - padT - padB;
+        // 実寸に合わせて描く。固定の720幅をスマホで縮めると目盛りの文字が潰れるため。
+        var W = Math.max(300, Math.min(720, wrap.clientWidth || 720));
+        lastChartWidth = wrap.clientWidth || W;
+        var H = W < 480 ? 240 : 280;
+        var padR = 14, padT = 14, padB = 30;
         var values = [];
         curve.forEach(function (p) { values.push(p.equity, p.contributed); });
-        var min = Math.min.apply(null, values), max = Math.max.apply(null, values);
-        if (max - min < 1) { var pad0 = Math.max(1000, Math.abs(max) * 0.05); min -= pad0; max += pad0; }
-        else { var padV = (max - min) * 0.08; min -= padV; max += padV; }
-        function x(i) { return padL + (curve.length === 1 ? iw / 2 : iw * i / (curve.length - 1)); }
-        function y(v) { return padT + ih * (1 - (v - min) / (max - min)); }
-        var line = curve.map(function (p, i) { return (i === 0 ? "M" : "L") + x(i).toFixed(1) + "," + y(p.equity).toFixed(1); }).join(" ");
-        var area = line + " L" + x(curve.length - 1).toFixed(1) + "," + (padT + ih) + " L" + x(0).toFixed(1) + "," + (padT + ih) + " Z";
-        var step = "";
-        curve.forEach(function (p, i) {
-          if (i === 0) step += "M" + x(0).toFixed(1) + "," + y(p.contributed).toFixed(1);
-          else step += " L" + x(i).toFixed(1) + "," + y(curve[i - 1].contributed).toFixed(1) + " L" + x(i).toFixed(1) + "," + y(p.contributed).toFixed(1);
-        });
-        var grid = "", ticks = 4;
-        for (var g = 0; g <= ticks; g++) {
-          var v = min + (max - min) * g / ticks, gy = y(v);
-          grid += '<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + gy.toFixed(1) + '" stroke="var(--border)" stroke-dasharray="3 3"/>' +
-            '<text x="' + (padL - 6) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="end" font-size="11" fill="var(--dim)">' + Math.round(v / 10000).toLocaleString("ja-JP") + "万</text>";
+        var rawMin = Math.min.apply(null, values), rawMax = Math.max.apply(null, values);
+        var mid = (rawMin + rawMax) / 2;
+        // 小さな増減が画面いっぱいの急騰に見えないよう、縦軸は最低でも
+        // 資産規模の10%分の幅を取る（+5%なら真ん中あたりの動きになる）。
+        var span = Math.max((rawMax - rawMin) * 1.5,
+          Math.max(Math.abs(rawMin), Math.abs(rawMax), 1) * 0.10, 1000);
+        var min = mid - span / 2, max = mid + span / 2;
+        // 目盛りは 1/2/5 × 10^n のきりのいい間隔にする。
+        // 万単位に丸めると「10万」が何行も並んで読めなくなるため。
+        var rawStep = span / 4;
+        var mag = Math.pow(10, Math.floor(Math.log(rawStep) / Math.LN10));
+        var norm = rawStep / mag;
+        var step = (norm < 1.5 ? 1 : norm < 3 ? 2 : norm < 7 ? 5 : 10) * mag;
+        var ticks = [];
+        for (var tv = Math.ceil(min / step) * step; tv <= max + step * 0.001; tv += step) ticks.push(tv);
+        if (ticks.length > 0) {
+          min = Math.min(min, ticks[0] - step * 0.3);
+          max = Math.max(max, ticks[ticks.length - 1] + step * 0.3);
         }
-        var labelIdx = [0, Math.floor((curve.length - 1) / 2), curve.length - 1]
-          .filter(function (v, i, a) { return a.indexOf(v) === i; });
+        function tickLabel(v) {
+          if (step >= 10000) {
+            var w = Math.round(v / 1000) / 10;
+            return (w % 1 === 0 ? String(w) : w.toFixed(1)) + "万";
+          }
+          if (step >= 1000) return (v / 10000).toFixed(1).replace(/\.0$/, "") + "万";
+          return Math.round(v).toLocaleString("ja-JP");
+        }
+        var labelChars = ticks.reduce(function (m, t) { return Math.max(m, tickLabel(t).length); }, 0);
+        var padL = Math.max(40, labelChars * 7 + 12);
+        var iw = W - padL - padR, ih = H - padT - padB;
+        // 横軸は記録の順番ではなく実際の日付に比例させる
+        var times = curve.map(function (p) {
+          var a = p.date.split("-");
+          return Date.UTC(Number(a[0]), Number(a[1]) - 1, Number(a[2]));
+        });
+        var t0 = times[0], t1 = times[times.length - 1];
+        function x(i) { return padL + 4 + (iw - 8) * (t1 > t0 ? (times[i] - t0) / (t1 - t0) : 0.5); }
+        function y(v) { return padT + ih * (1 - (v - min) / (max - min)); }
+        // 資産は記録日に段差で変わる。斜めに結ぶと少しずつ増えたように見えるため階段状に描く。
+        function stepPath(key) {
+          var d = "M" + x(0).toFixed(1) + "," + y(curve[0][key]).toFixed(1);
+          for (var i = 1; i < curve.length; i++) {
+            d += " L" + x(i).toFixed(1) + "," + y(curve[i - 1][key]).toFixed(1) +
+              " L" + x(i).toFixed(1) + "," + y(curve[i][key]).toFixed(1);
+          }
+          return d;
+        }
+        // 塗るのは投入資金との差（損益）だけ。下端まで塗ると増えた分が何倍にも見える。
+        var gap = "";
+        for (var gi = 0; gi < curve.length - 1; gi++) {
+          var e = curve[gi].equity, c = curve[gi].contributed;
+          if (Math.abs(e - c) < 0.5) continue;
+          gap += '<rect x="' + x(gi).toFixed(1) + '" y="' + Math.min(y(e), y(c)).toFixed(1) +
+            '" width="' + Math.max(0, x(gi + 1) - x(gi)).toFixed(1) +
+            '" height="' + Math.abs(y(e) - y(c)).toFixed(1) +
+            '" fill="var(' + (e >= c ? "--up" : "--down") + ')" fill-opacity="0.16"/>';
+        }
+        var grid = ticks.map(function (v) {
+          var gy = y(v);
+          return '<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + gy.toFixed(1) +
+            '" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 3"/>' +
+            '<text x="' + (padL - 6) + '" y="' + (gy + 4).toFixed(1) +
+            '" text-anchor="end" font-size="11" fill="var(--dim)">' + esc(tickLabel(v)) + "</text>";
+        }).join("");
+        var spanDays = (t1 - t0) / 86400000;
+        var candidates = [];
+        [0, 0.25, 0.5, 0.75, 1].forEach(function (f) {
+          var target = t0 + (t1 - t0) * f, best = 0, bestDist = Infinity;
+          times.forEach(function (t, i) {
+            var d = Math.abs(t - target);
+            if (d < bestDist) { bestDist = d; best = i; }
+          });
+          if (candidates.indexOf(best) < 0) candidates.push(best);
+        });
+        var labelIdx = [];
+        candidates.forEach(function (i) {
+          if (labelIdx.length === 0 || x(i) - x(labelIdx[labelIdx.length - 1]) >= 58) labelIdx.push(i);
+          else if (i === curve.length - 1) labelIdx[labelIdx.length - 1] = i;
+        });
         var labels = labelIdx.map(function (i) {
           var anchor = i === 0 ? "start" : i === curve.length - 1 ? "end" : "middle";
-          return '<text x="' + x(i).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="' + anchor + '" font-size="11" fill="var(--dim)">' +
-            esc(curve[i].date.slice(5).replace("-", "/")) + "</text>";
+          var a = curve[i].date.split("-");
+          var text = spanDays > 365
+            ? a[0] + "/" + Number(a[1])
+            : Number(a[1]) + "/" + Number(a[2]);
+          return '<text x="' + x(i).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="' + anchor +
+            '" font-size="11" fill="var(--dim)">' + esc(text) + "</text>";
         }).join("");
         var dots = curve.map(function (p, i) {
-          return '<circle class="pt" data-i="' + i + '" cx="' + x(i).toFixed(1) + '" cy="' + y(p.equity).toFixed(1) + '" r="3.5" fill="var(--accent)"/>';
+          if (curve.length > 40 && i !== curve.length - 1) return "";
+          return '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(p.equity).toFixed(1) +
+            '" r="' + (i === curve.length - 1 ? 4.5 : 3.5) +
+            '" fill="var(--accent)" stroke="var(--surface)" stroke-width="1.5"/>';
         }).join("");
         wrap.innerHTML =
           '<div class="card chart-wrap" style="padding:.75rem">' +
           '<svg id="equity-svg" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="資産の推移グラフ">' +
-          grid +
-          '<path d="' + area + '" fill="var(--accent)" fill-opacity="0.14"/>' +
-          '<path d="' + step + '" fill="none" stroke="var(--dim)" stroke-width="1.5" stroke-dasharray="5 4"/>' +
-          '<path d="' + line + '" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>' +
+          grid + gap +
+          '<path d="' + stepPath("contributed") + '" fill="none" stroke="var(--dim)" stroke-width="1.5" stroke-dasharray="5 4"/>' +
+          '<path d="' + stepPath("equity") + '" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>' +
           dots + labels + "</svg>" +
           '<div class="tooltip num" id="chart-tooltip"></div>' +
           '<p class="chart-legend"><span>━ 資産</span><span>┄ 投入資金</span>' +
@@ -623,9 +692,12 @@
           curve.forEach(function (p, i) { var d = Math.abs(x(i) - sx); if (d < bestDist) { bestDist = d; best = i; } });
           var p = curve[best];
           tip.style.display = "block";
-          tip.style.left = (x(best) / W * 100) + "%";
-          tip.style.top = (y(p.equity) / H * 100) + "%";
-          tip.innerHTML = esc(p.date) + "<br>資産 " + esc(yen(p.equity)) + "<br>投入 " + esc(yen(p.contributed));
+          // カードの余白(.75rem=12px)分を足し、端でははみ出さないよう寄せる
+          tip.style.left = (12 + Math.max(54, Math.min(W - 54, x(best)))) + "px";
+          tip.style.top = (12 + y(p.equity)) + "px";
+          tip.style.transform = y(p.equity) < 76 ? "translate(-50%,14px)" : "translate(-50%,-115%)";
+          tip.innerHTML = esc(p.date) + "<br>資産 " + esc(yen(p.equity)) + "<br>投入 " + esc(yen(p.contributed)) +
+            "<br>損益 " + esc(signedYen(p.equity - p.contributed));
         }
         svg.addEventListener("pointermove", onMove);
         svg.addEventListener("pointerdown", onMove);
@@ -912,6 +984,16 @@
         });
 
         render();
+        var resizeTimer = null;
+        window.addEventListener("resize", function () {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(function () {
+            var w = $("chart").clientWidth || 0;
+            if (w && Math.abs(w - lastChartWidth) > 8 && !$("main-sections").hidden) {
+              renderChart(computeLedger().curve);
+            }
+          }, 150);
+        });
       }
       init();
     </script>
