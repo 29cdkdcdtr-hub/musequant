@@ -84,16 +84,25 @@ const signed=n=>(n>0?'+':n<0?'−':'')+yen(Math.abs(n));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const defaultState=()=>({accounts:[
-{id:'bank',name:'銀行',type:'bank',balance:0},
-{id:'sec-cash',name:'楽天証券・預り金',type:'securities',balance:0},
-{id:'sec-stock',name:'楽天証券・株式評価額',type:'securities',balance:0},
-{id:'sec-margin',name:'信用保証金',type:'securities',balance:0}
+{id:'rakuten-bank',name:'楽天銀行',type:'bank',balance:0},
+{id:'smbc-bank',name:'三井住友銀行',type:'bank',balance:0},
+{id:'sec-stock',name:'楽天証券・株式評価額',type:'securities',balance:0}
 ],entries:[],snapshots:[]});
 let state;
 try{state=JSON.parse(localStorage.getItem(KEY))||defaultState()}catch{state=defaultState()}
 if(!state.accounts?.length)state=defaultState();
 state.entries=Array.isArray(state.entries)?state.entries:[];
 state.snapshots=Array.isArray(state.snapshots)?state.snapshots:[];
+// 2026-12-27: 預り金・信用保証金を削除し、銀行を楽天／三井住友に分ける
+state.accounts=state.accounts.filter(a=>!['sec-cash','sec-margin'].includes(a.id)&&!['楽天証券・預り金','楽天証券預かり金','信用保証金'].includes(a.name));
+const oldBank=state.accounts.find(a=>a.id==='bank');
+if(oldBank){oldBank.id='rakuten-bank';if(oldBank.name==='銀行')oldBank.name='楽天銀行'}
+if(!state.accounts.some(a=>a.id==='rakuten-bank'||a.name==='楽天銀行'))state.accounts.unshift({id:'rakuten-bank',name:'楽天銀行',type:'bank',balance:0});
+if(!state.accounts.some(a=>a.id==='smbc-bank'||a.name==='三井住友銀行')){
+ const rakutenIndex=state.accounts.findIndex(a=>a.id==='rakuten-bank'||a.name==='楽天銀行');
+ state.accounts.splice(rakutenIndex+1,0,{id:'smbc-bank',name:'三井住友銀行',type:'bank',balance:0});
+}
+localStorage.setItem(KEY,JSON.stringify(state));
 const $=id=>document.getElementById(id);
 const account=id=>state.accounts.find(a=>a.id===id);
 const totals=()=>({total:state.accounts.reduce((s,a)=>s+a.balance,0),bank:state.accounts.filter(a=>a.type==='bank').reduce((s,a)=>s+a.balance,0),securities:state.accounts.filter(a=>a.type==='securities').reduce((s,a)=>s+a.balance,0)});
@@ -171,7 +180,7 @@ $('settingsBtn').onclick=()=>$('settingsDialog').showModal();
 $('closeSettings').onclick=()=>$('settingsDialog').close();
 $('addAccountBtn').onclick=()=>{const name=$('newAccountName').value.trim();if(!name){toast('口座名を入れてください');return}state.accounts.push({id:uid(),name,type:$('newAccountType').value,balance:0});$('newAccountName').value='';save();toast('口座を追加しました')};
 $('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='boss-money-backup-'+today()+'.json';a.click();URL.revokeObjectURL(a.href)};
-$('importFile').onchange=async e=>{try{const data=JSON.parse(await e.target.files[0].text());if(!Array.isArray(data.accounts))throw 0;data.entries=Array.isArray(data.entries)?data.entries:[];data.snapshots=Array.isArray(data.snapshots)?data.snapshots:[];state=data;save();toast('読み込みました')}catch{toast('読み込めませんでした')}};
+$('importFile').onchange=async e=>{try{const data=JSON.parse(await e.target.files[0].text());if(!Array.isArray(data.accounts))throw 0;data.entries=Array.isArray(data.entries)?data.entries:[];data.snapshots=Array.isArray(data.snapshots)?data.snapshots:[];state=data;localStorage.setItem(KEY,JSON.stringify(state));location.reload()}catch{toast('読み込めませんでした')}};
 $('resetBtn').onclick=()=>{if(confirm('すべての記録を消しますか？')){state=defaultState();save();$('settingsDialog').close();toast('消しました')}};
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
