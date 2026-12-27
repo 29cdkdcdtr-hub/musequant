@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101828">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ボスマネー">
+<title>ボスマネー</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#151f31;--panel2:#1b2940;--text:#f7f9fc;--muted:#9fb0c5;--line:#2a3a52;--accent:#ffd166;--green:#3ddc97;--red:#ff6b7a;--blue:#62b6ff;--radius:20px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(900px 500px at 80% -10%,#24406b 0,transparent 55%),var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif}
+main{max-width:560px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 16px 112px}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}.brand img{width:38px;height:38px;border-radius:11px}
+.iconbtn{border:1px solid var(--line);background:rgba(21,31,49,.85);color:var(--text);border-radius:999px;padding:9px 13px;font-weight:700}
+.hero{background:linear-gradient(145deg,#1d2c46,#121d2f);border:1px solid var(--line);border-radius:26px;padding:22px;box-shadow:0 18px 45px rgba(0,0,0,.25)}
+.label{color:var(--muted);font-size:13px;font-weight:700;letter-spacing:.04em}.total{font-size:clamp(38px,11vw,54px);line-height:1.05;font-weight:900;margin:7px 0 4px;letter-spacing:-.03em}.sub{color:var(--muted);font-size:13px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.mini{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}.mini .amount{font-size:24px;font-weight:850;margin-top:5px}.mini small{color:var(--muted)}
+.month{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}.month div{background:rgba(21,31,49,.72);border:1px solid var(--line);border-radius:16px;padding:12px}.month b{display:block;font-size:17px;margin-top:4px}.pos{color:var(--green)}.neg{color:var(--red)}
+section{margin-top:24px}h2{font-size:18px;margin:0 0 11px}.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.account{display:flex;width:100%;align-items:center;justify-content:space-between;gap:14px;padding:16px;background:none;border:0;border-bottom:1px solid var(--line);color:var(--text);text-align:left}.account:last-child{border-bottom:0}.account:active{background:var(--panel2)}
+.account-name{font-weight:800}.account-type{display:block;color:var(--muted);font-size:12px;margin-top:3px}.account-balance{font-size:20px;font-weight:850;white-space:nowrap}.chev{color:var(--muted);margin-left:5px}
+.entry{display:flex;justify-content:space-between;gap:14px;padding:14px 16px;border-bottom:1px solid var(--line)}.entry:last-child{border-bottom:0}.entry-title{font-weight:750}.entry-meta{color:var(--muted);font-size:12px;margin-top:3px}.entry-amount{font-weight:850;white-space:nowrap}.delete{border:0;background:none;color:var(--muted);padding:2px 0 2px 8px;font-size:17px}
+.empty{padding:24px 18px;color:var(--muted);text-align:center;line-height:1.65}
+.chart{padding:14px 10px 8px}.chart svg{width:100%;height:auto;display:block}.chart-note{color:var(--muted);font-size:12px;text-align:center;padding-bottom:12px}
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));width:min(528px,calc(100% - 32px));border:0;border-radius:20px;padding:17px;background:var(--accent);color:#171106;font-size:18px;font-weight:900;box-shadow:0 14px 35px rgba(0,0,0,.35)}
+dialog{border:0;padding:0;background:transparent;width:min(560px,100%);max-width:none;margin:auto auto 0}dialog::backdrop{background:rgba(0,0,0,.62)}
+.sheet{background:#162238;color:var(--text);border-radius:28px 28px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-height:92dvh;overflow:auto}.sheet h2{font-size:22px;margin-bottom:16px}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:#0d1626;padding:5px;border-radius:15px;margin-bottom:16px}.seg button{border:0;border-radius:11px;padding:11px 2px;background:transparent;color:var(--muted);font-weight:800}.seg button.on{background:var(--accent);color:#171106}
+.field{margin:13px 0}.field label{display:block;color:var(--muted);font-size:13px;font-weight:750;margin-bottom:7px}
+input,select{width:100%;border:1px solid var(--line);border-radius:14px;background:#0d1626;color:var(--text);padding:14px;font-size:17px;outline:none}input:focus,select:focus{border-color:var(--accent)}
+.amount-input{font-size:34px;font-weight:900;text-align:right;padding:16px}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{border:1px solid var(--line);background:#0d1626;color:var(--muted);border-radius:999px;padding:9px 13px;font-weight:750}.chip.on{background:#fff1c2;color:#171106;border-color:#fff1c2}
+.primary{width:100%;border:0;border-radius:16px;padding:16px;background:var(--accent);color:#171106;font-size:17px;font-weight:900;margin-top:16px}.secondary{width:100%;border:1px solid var(--line);border-radius:16px;padding:14px;background:transparent;color:var(--text);font-weight:800;margin-top:10px}.danger{color:var(--red)}
+.hint{color:var(--muted);font-size:13px;line-height:1.6}.hidden{display:none!important}.toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,20px);background:#f7f9fc;color:#101828;padding:11px 16px;border-radius:999px;font-weight:800;opacity:0;pointer-events:none;transition:.22s;z-index:20}.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:390px){.month b{font-size:15px}.mini .amount{font-size:21px}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand"><img src="icon.svg" alt="">ボスマネー</div><button class="iconbtn" id="settingsBtn">設定</button></header>
+<div class="hero"><div class="label">総資産（銀行＋証券）</div><div class="total" id="total">¥0</div><div class="sub" id="updated">まだ入力がありません</div></div>
+<div class="split">
+<div class="mini"><div class="label">🏦 銀行</div><div class="amount" id="bankTotal">¥0</div><small id="bankShare">0%</small></div>
+<div class="mini"><div class="label">📈 証券</div><div class="amount" id="secTotal">¥0</div><small id="secShare">0%</small></div>
+</div>
+<div class="month">
+<div><span class="label">今月の収入</span><b class="pos" id="monthIncome">¥0</b></div>
+<div><span class="label">今月の支出</span><b class="neg" id="monthExpense">¥0</b></div>
+<div><span class="label">差し引き</span><b id="monthNet">¥0</b></div>
+</div>
+<section><h2>資産の推移</h2><div class="card chart" id="chart"></div></section>
+<section><h2>口座</h2><div class="card" id="accounts"></div><p class="hint">口座をタップすると、実際の残高に合わせて修正できます。証券の評価額更新もここから。</p></section>
+<section><h2>最近の記録</h2><div class="card" id="entries"></div></section>
+</main>
+<button class="fab" id="addBtn">＋ 記録する</button>
+<div class="toast" id="toast"></div>
+
+<dialog id="entryDialog"><form method="dialog" class="sheet" id="entryForm">
+<h2>記録する</h2>
+<div class="seg" id="typeSeg">
+<button type="button" data-type="expense" class="on">支出</button><button type="button" data-type="income">収入</button><button type="button" data-type="transfer">振替</button><button type="button" data-type="adjust">残高修正</button>
+</div>
+<div class="field"><label id="amountLabel">金額</label><input class="amount-input" id="amount" inputmode="numeric" autocomplete="off" placeholder="0"></div>
+<div class="row">
+<div class="field"><label id="accountLabel">口座</label><select id="account"></select></div>
+<div class="field hidden" id="toWrap"><label>振替先</label><select id="toAccount"></select></div>
+<div class="field" id="dateWrap"><label>日付</label><input type="date" id="date"></div>
+</div>
+<div class="field" id="categoryWrap"><label>カテゴリ</label><div class="chips" id="categories"></div></div>
+<div class="field"><label>メモ（任意）</label><input id="memo" placeholder="例：コンビニ、給料、証券へ入金"></div>
+<p class="hint" id="formHint"></p>
+<button class="primary" id="saveBtn" value="default">保存する</button>
+<button class="secondary" id="cancelBtn" value="cancel" formnovalidate>閉じる</button>
+</form></dialog>
+
+<dialog id="settingsDialog"><div class="sheet">
+<h2>設定</h2>
+<div class="field"><label>口座名の変更・削除</label><div id="accountSettings"></div></div>
+<div class="field"><label>口座を追加</label><div class="row"><input id="newAccountName" placeholder="例：楽天銀行"><select id="newAccountType"><option value="bank">銀行</option><option value="securities">証券</option></select></div></div>
+<button class="primary" id="addAccountBtn">口座を追加</button>
+<button class="secondary" id="exportBtn">バックアップを書き出す</button>
+<label class="secondary" style="display:block;text-align:center;cursor:pointer">バックアップを読み込む<input id="importFile" type="file" accept="application/json" class="hidden"></label>
+<button class="secondary danger" id="resetBtn">すべての記録を消す</button>
+<p class="hint">記録はこのスマホのブラウザ内だけに保存されます。機種変更やブラウザのデータ削除に備えて、ときどきバックアップを書き出してください。</p>
+<button class="secondary" id="closeSettings">閉じる</button>
+</div></dialog>
+<script>
+const KEY='boss-money-v1';
+const yen=n=>'¥'+Math.round(n).toLocaleString('ja-JP');
+const signed=n=>(n>0?'+':n<0?'−':'')+yen(Math.abs(n));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const defaultState=()=>({accounts:[
+{id:'bank',name:'銀行',type:'bank',balance:0},
+{id:'sec-cash',name:'楽天証券・預り金',type:'securities',balance:0},
+{id:'sec-stock',name:'楽天証券・株式評価額',type:'securities',balance:0},
+{id:'sec-margin',name:'信用保証金',type:'securities',balance:0}
+],entries:[],snapshots:[]});
+let state;
+try{state=JSON.parse(localStorage.getItem(KEY))||defaultState()}catch{state=defaultState()}
+if(!state.accounts?.length)state=defaultState();
+let entryType='expense',category='食費';
+const cats={expense:['食費','交通','趣味','買い物','株関連','その他'],income:['給料','副業','配当','その他'],transfer:['振替'],adjust:['残高調整','評価額更新']};
+const $=id=>document.getElementById(id);
+const account=id=>state.accounts.find(a=>a.id===id);
+const totals=()=>({total:state.accounts.reduce((s,a)=>s+a.balance,0),bank:state.accounts.filter(a=>a.type==='bank').reduce((s,a)=>s+a.balance,0),securities:state.accounts.filter(a=>a.type==='securities').reduce((s,a)=>s+a.balance,0)});
+function save(snapshot=true){
+ if(snapshot){const t=totals();state.snapshots.push({date:today(),...t});state.snapshots=state.snapshots.slice(-1000)}
+ localStorage.setItem(KEY,JSON.stringify(state));render();
+}
+function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),1800)}
+function render(){
+ const t=totals();$('total').textContent=yen(t.total);$('bankTotal').textContent=yen(t.bank);$('secTotal').textContent=yen(t.securities);
+ $('bankShare').textContent=t.total?Math.round(t.bank/t.total*100)+'%':'0%';$('secShare').textContent=t.total?Math.round(t.securities/t.total*100)+'%':'0%';
+ const last=state.entries[0];$('updated').textContent=last?'最終記録 '+last.date:'口座をタップして現在の残高を入れてください';
+ const ym=today().slice(0,7);let inc=0,exp=0;
+ state.entries.filter(e=>e.date.startsWith(ym)).forEach(e=>{if(e.type==='income')inc+=e.amount;if(e.type==='expense')exp+=e.amount});
+ $('monthIncome').textContent=yen(inc);$('monthExpense').textContent=yen(exp);$('monthNet').textContent=signed(inc-exp);$('monthNet').className=inc-exp>=0?'pos':'neg';
+ $('accounts').innerHTML=state.accounts.map(a=>`<button class="account" data-account="${a.id}"><span><span class="account-name">${escapeHtml(a.name)}</span><span class="account-type">${a.type==='bank'?'銀行':'証券'}</span></span><span><span class="account-balance">${yen(a.balance)}</span><span class="chev">›</span></span></button>`).join('');
+ document.querySelectorAll('[data-account]').forEach(b=>b.onclick=()=>openEntry('adjust',b.dataset.account));
+ $('entries').innerHTML=state.entries.length?state.entries.slice(0,30).map(e=>{
+   const from=account(e.accountId)?.name||'削除済み口座',to=e.toAccountId?(account(e.toAccountId)?.name||''):'';
+   const title=e.memo||e.category||labelType(e.type);
+   const meta=`${e.date}・${labelType(e.type)}・${from}${to?' → '+to:''}${e.category&&e.memo?'・'+e.category:''}`;
+   const amt=e.type==='expense'?-e.amount:e.type==='income'?e.amount:e.type==='adjust'?e.diff:e.amount;
+   const cls=amt>0?'pos':amt<0?'neg':'';
+   return `<div class="entry"><div><div class="entry-title">${escapeHtml(title)}</div><div class="entry-meta">${escapeHtml(meta)}</div></div><div><span class="entry-amount ${cls}">${e.type==='transfer'?yen(e.amount):signed(amt)}</span><button class="delete" data-delete="${e.id}" aria-label="削除">×</button></div></div>`;
+ }).join(''):'<div class="empty">まだ記録がありません。<br>まず口座をタップして、今の残高を入れてみてください。</div>';
+ document.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>deleteEntry(b.dataset.delete));
+ renderChart();fillAccountSelects();renderAccountSettings();
+}
+function renderAccountSettings(){
+ $('accountSettings').innerHTML=state.accounts.map(a=>`<div class="row" style="grid-template-columns:1fr auto;margin-bottom:8px"><input data-rename="${a.id}" value="${escapeHtml(a.name)}" aria-label="口座名"><button type="button" class="iconbtn danger" data-remove-account="${a.id}">削除</button></div>`).join('');
+ document.querySelectorAll('[data-rename]').forEach(input=>input.onchange=()=>{const a=account(input.dataset.rename);if(a&&input.value.trim()){a.name=input.value.trim();save(false);toast('口座名を変えました')}});
+ document.querySelectorAll('[data-remove-account]').forEach(btn=>btn.onclick=()=>{const a=account(btn.dataset.removeAccount);if(!a)return;if(a.balance!==0){toast('残高を0円にしてから削除してください');return}if(state.accounts.length<=1){toast('口座は1つ以上必要です');return}if(confirm(a.name+'を削除しますか？')){state.accounts=state.accounts.filter(x=>x.id!==a.id);save(false);toast('削除しました')}});
+}
+function labelType(t){return {expense:'支出',income:'収入',transfer:'振替',adjust:'残高修正'}[t]||t}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderChart(){
+ const byDay={};state.snapshots.forEach(s=>byDay[s.date]=s);const pts=Object.values(byDay).sort((a,b)=>a.date.localeCompare(b.date)).slice(-60);
+ if(pts.length<2){$('chart').innerHTML='<div class="empty">残高を記録すると、ここに資産の推移が出ます。</div>';return}
+ const vals=pts.map(p=>p.total),rawMin=Math.min(...vals),rawMax=Math.max(...vals),mid=(rawMin+rawMax)/2,span=Math.max(rawMax-rawMin,Math.abs(mid)*.1,1000);
+ const min=mid-span/2,max=mid+span/2,W=520,H=190,P=18;
+ const xy=pts.map((p,i)=>[P+i*(W-P*2)/(pts.length-1),H-P-(p.total-min)/(max-min)*(H-P*2)]);
+ const line=xy.map(p=>p.map(n=>n.toFixed(1)).join(',')).join(' ');
+ const area=`${P},${H-P} ${line} ${W-P},${H-P}`;
+ $('chart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="資産推移"><polygon points="${area}" fill="rgba(255,209,102,.14)"/><polyline points="${line}" fill="none" stroke="#ffd166" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${xy.at(-1)[0]}" cy="${xy.at(-1)[1]}" r="6" fill="#ffd166"/></svg><div class="chart-note">${pts[0].date} ${yen(pts[0].total)} → ${pts.at(-1).date} ${yen(pts.at(-1).total)}</div>`;
+}
+function fillAccountSelects(){
+ const opts=state.accounts.map(a=>`<option value="${a.id}">${escapeHtml(a.name)}</option>`).join('');
+ const av=$('account').value,tv=$('toAccount').value;$('account').innerHTML=opts;$('toAccount').innerHTML=opts;
+ if(account(av))$('account').value=av;if(account(tv))$('toAccount').value=tv;
+ if($('account').value===$('toAccount').value){const other=state.accounts.find(a=>a.id!==$('account').value);if(other)$('toAccount').value=other.id}
+}
+function setType(type){
+ entryType=type;document.querySelectorAll('#typeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.type===type));
+ $('toWrap').classList.toggle('hidden',type!=='transfer');$('dateWrap').classList.toggle('hidden',type==='transfer');
+ $('amountLabel').textContent=type==='adjust'?'実際の残高':'金額';$('accountLabel').textContent=type==='transfer'?'振替元':'口座';
+ $('formHint').textContent=type==='adjust'?'今の実際の残高を入れると、差額だけを調整として記録します。証券の評価額更新にも使えます。':type==='transfer'?'銀行⇔証券の移動は収入・支出には数えません。':'';
+ category=cats[type][0];renderCats();
+ if(type==='adjust'){$('amount').value=account($('account').value)?.balance||''}
+}
+function renderCats(){$('categories').innerHTML=cats[entryType].map(c=>`<button type="button" class="chip ${c===category?'on':''}" data-cat="${c}">${c}</button>`).join('');document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{category=b.dataset.cat;renderCats()})}
+function openEntry(type='expense',accountId){
+ fillAccountSelects();if(accountId)$('account').value=accountId;$('date').value=today();$('memo').value='';if(type!=='adjust')$('amount').value='';setType(type);
+ $('entryDialog').showModal();setTimeout(()=>$('amount').focus(),80);
+}
+$('addBtn').onclick=()=>openEntry('expense');
+document.querySelectorAll('#typeSeg button').forEach(b=>b.onclick=()=>setType(b.dataset.type));
+$('account').onchange=()=>{if(entryType==='adjust')$('amount').value=account($('account').value)?.balance||''};
+$('cancelBtn').onclick=e=>{e.preventDefault();$('entryDialog').close()};
+$('entryForm').onsubmit=e=>{
+ e.preventDefault();const amount=Number(String($('amount').value).replace(/[^0-9.-]/g,''));
+ if(!Number.isFinite(amount)||amount<0||(entryType!=='adjust'&&amount===0)){toast('金額を入れてください');return}
+ const a=account($('account').value);if(!a)return;let diff=0;
+ if(entryType==='expense')a.balance-=amount;
+ if(entryType==='income')a.balance+=amount;
+ if(entryType==='adjust'){diff=amount-a.balance;a.balance=amount}
+ let toId=null;
+ if(entryType==='transfer'){const to=account($('toAccount').value);if(!to||to.id===a.id){toast('違う口座を選んでください');return}a.balance-=amount;to.balance+=amount;toId=to.id}
+ state.entries.unshift({id:uid(),date:$('date').value||today(),type:entryType,accountId:a.id,toAccountId:toId,amount,diff,category,memo:$('memo').value.trim()});
+ save();$('entryDialog').close();toast('記録しました');
+};
+function deleteEntry(id){
+ const e=state.entries.find(x=>x.id===id);if(!e||!confirm('この記録を消して、残高も戻しますか？'))return;
+ const a=account(e.accountId),to=account(e.toAccountId);
+ if(a){if(e.type==='expense')a.balance+=e.amount;if(e.type==='income')a.balance-=e.amount;if(e.type==='adjust')a.balance-=e.diff;if(e.type==='transfer')a.balance+=e.amount}
+ if(e.type==='transfer'&&to)to.balance-=e.amount;
+ state.entries=state.entries.filter(x=>x.id!==id);save();toast('削除しました');
+}
+$('settingsBtn').onclick=()=>$('settingsDialog').showModal();
+$('closeSettings').onclick=()=>$('settingsDialog').close();
+$('addAccountBtn').onclick=()=>{const name=$('newAccountName').value.trim();if(!name){toast('口座名を入れてください');return}state.accounts.push({id:uid(),name,type:$('newAccountType').value,balance:0});$('newAccountName').value='';save(false);toast('口座を追加しました')};
+$('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='boss-money-backup-'+today()+'.json';a.click();URL.revokeObjectURL(a.href)};
+$('importFile').onchange=async e=>{try{const data=JSON.parse(await e.target.files[0].text());if(!Array.isArray(data.accounts)||!Array.isArray(data.entries))throw 0;data.snapshots=Array.isArray(data.snapshots)?data.snapshots:[];state=data;save(false);toast('読み込みました')}catch{toast('読み込めませんでした')}};
+$('resetBtn').onclick=()=>{if(confirm('すべての記録を消しますか？')){state=defaultState();save(false);$('settingsDialog').close();toast('消しました')}};
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
