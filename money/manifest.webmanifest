@@ -1,1 +1,1 @@
-{"background_color":"#0b1220","description":"銀行と証券を手動入力で即時反映する資産管理アプリ","display":"standalone","icons":[{"purpose":"any maskable","sizes":"any","src":"icon.svg","type":"image/svg+xml"}],"name":"ボスマネー","scope":"./","short_name":"ボスマネー","start_url":"./","theme_color":"#101828"}
+{"background_color":"#0b1220","description":"銀行と証券の今の残高を毎週記録する資産管理アプリ","display":"standalone","icons":[{"purpose":"any maskable","sizes":"any","src":"icon.svg","type":"image/svg+xml"}],"name":"ボスマネー","scope":"./","short_name":"ボスマネー","start_url":"./","theme_color":"#101828"}
